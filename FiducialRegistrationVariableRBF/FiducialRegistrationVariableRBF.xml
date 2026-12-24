@@ -4,10 +4,10 @@
   <title>FiducialRegistrationVariableRBF</title>
   <description><![CDATA[This is a CLI module that can be bundled in an extension]]></description>
   <version>0.0.1</version>
-  <documentation-url>https://github.com/username/project</documentation-url>
+  <documentation-url>https://github.com/netstim/SlicerNetstim</documentation-url>
   <license>Slicer</license>
-  <contributor>FirstName LastName (Institution), FirstName LastName (Institution)</contributor>
-  <acknowledgements>This work was partially funded by NIH grant NXNNXXNNNNNN-NNXN</acknowledgements>
+  <contributor>Simon Oxenford (Netstim Berlin), Steve Pieper (Isomics)</contributor>
+  <acknowledgements>Logic adapted from plastimatch landmark warping.</acknowledgements>
   <parameters>
     <image>
       <name>referenceVolume</name>
