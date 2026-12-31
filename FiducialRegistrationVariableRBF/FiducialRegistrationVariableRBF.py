@@ -58,11 +58,12 @@ def findCoefficients(fixed, moving, radius, stiffness):
     return coeff.reshape(n, 3)
 
 
-def accumulateField(field, origin, spacing, direction, fixed, coeff, radius, cutoffRadii=4.0):
+def accumulateField(field, origin, spacing, direction, fixed, coeff, radius, cutoffRadii=4.0, zChunk=32):
     """Add sum_k coeff_k * rbf(fixed_k, x, radius_k) to field (shape z,y,x,3).
 
     Each Gaussian is evaluated only inside a box of +-cutoffRadii*radius around
-    its center (exp(-16) ~ 1e-7, so the truncation error is negligible).
+    its center (exp(-16) ~ 1e-7, so the truncation error is negligible), in
+    z-slabs so peak temporary memory stays small even on high-resolution grids.
     """
     size = np.array(field.shape[:3][::-1])            # (x, y, z) sizes
     D = np.asarray(direction, float).reshape(3, 3)    # physical = origin + D @ (spacing * index)
@@ -78,15 +79,28 @@ def accumulateField(field, origin, spacing, direction, fixed, coeff, radius, cut
         if np.any(hi <= lo):
             continue
         ix, iy, iz = [np.arange(lo[a], hi[a], dtype=float) for a in range(3)]
-        # physical coordinates of the box (separable: p = origin + M[:,0]*ix + M[:,1]*iy + M[:,2]*iz)
-        px = origin[0] + M[0, 0] * ix[:, None, None] + M[0, 1] * iy[None, :, None] + M[0, 2] * iz[None, None, :]
-        py = origin[1] + M[1, 0] * ix[:, None, None] + M[1, 1] * iy[None, :, None] + M[1, 2] * iz[None, None, :]
-        pz = origin[2] + M[2, 0] * ix[:, None, None] + M[2, 1] * iy[None, :, None] + M[2, 2] * iz[None, None, :]
-        d2 = (px - center[0]) ** 2 + (py - center[1]) ** 2 + (pz - center[2]) ** 2
-        w = np.exp(-d2 / (radius[k] ** 2)).astype(np.float32)      # shape (x, y, z)
-        w = np.transpose(w, (2, 1, 0))                               # -> (z, y, x)
-        box = field[lo[2]:hi[2], lo[1]:hi[1], lo[0]:hi[0], :]
-        box += w[..., None] * coeff[k].astype(np.float32)[None, None, None, :]
+        delta = origin - center
+        # 2D (y, x) offset relative to landmark center, evaluated in float64 then cast to float32
+        dx_xy = (delta[0] + M[0, 1] * iy[:, None] + M[0, 0] * ix[None, :]).astype(np.float32)
+        dy_xy = (delta[1] + M[1, 1] * iy[:, None] + M[1, 0] * ix[None, :]).astype(np.float32)
+        dz_xy = (delta[2] + M[2, 1] * iy[:, None] + M[2, 0] * ix[None, :]).astype(np.float32)
+        invR2 = np.float32(-1.0 / (radius[k] ** 2))
+        c = coeff[k].astype(np.float32)[None, None, None, :]
+        m02, m12, m22 = np.float32(M[0, 2]), np.float32(M[1, 2]), np.float32(M[2, 2])
+        nz = hi[2] - lo[2]
+        for z0 in range(0, nz, zChunk):
+            z1 = min(z0 + zChunk, nz)
+            iz_c = iz[z0:z1].astype(np.float32)[:, None, None]
+            d = dx_xy[None, :, :] + m02 * iz_c
+            d2 = d * d
+            d = dy_xy[None, :, :] + m12 * iz_c
+            d2 += d * d
+            d = dz_xy[None, :, :] + m22 * iz_c
+            d2 += d * d
+            d2 *= invR2
+            w = np.exp(d2, out=d2)
+            box = field[lo[2] + z0:lo[2] + z1, lo[1]:hi[1], lo[0]:hi[0], :]
+            box += w[..., None] * c
 
 
 def computeDisplacementField(referenceImage, fixed, moving, radius, stiffness):
@@ -141,6 +155,7 @@ def main(argv=None):
     flags = {"--fixedfiducials": "fixedFiducials", "--movingfiducials": "movingFiducials",
              "--rbfradius": "RBFRadius", "--outputdisplacementfield": "outputDisplacementField",
              "--stiffness": "stiffness"}
+    ignoredValueFlags = {"--processinformationaddress", "--returnparameterfile"}
     args = {"fixedFiducials": [], "movingFiducials": [], "RBFRadius": "50.0",
             "outputDisplacementField": "", "stiffness": 0.0, "referenceVolume": ""}
     unknown = []
@@ -154,9 +169,13 @@ def main(argv=None):
             return 0
         if tok.startswith("--"):
             name, eq, value = tok.partition("=")
-            key = flags.get(name.lower())
+            lname = name.lower()
+            key = flags.get(lname)
             if key is None:
                 unknown.append(tok)
+                if lname in ignoredValueFlags and not eq and i + 1 < len(argv):
+                    unknown.append(argv[i + 1])
+                    i += 1
                 i += 1
                 continue
             if not eq:
@@ -193,9 +212,12 @@ def main(argv=None):
         sys.stderr.write("An output transform must be specified\n")
         return 1
     rbfRadius = parseFloatVector(args.RBFRadius)
-    if len(rbfRadius) > 1 and len(rbfRadius) != len(fixed):
-        sys.stderr.write("The number of RBF radius specified is more than one but does not match the number of fiducials.\n"
+    if len(rbfRadius) == 0 or (len(rbfRadius) > 1 and len(rbfRadius) != len(fixed)):
+        sys.stderr.write("The number of RBF radius specified does not match the number of fiducials.\n"
                          "Specify one RBF radius to use as a global parameter or multiple comma separated values corresponding to each fiducial.\n")
+        return 1
+    if any(r <= 0.0 for r in rbfRadius):
+        sys.stderr.write("RBF radius values must be positive.\n")
         return 1
     radius = np.full(len(fixed), rbfRadius[0]) if len(rbfRadius) == 1 else np.array(rbfRadius, float)
 

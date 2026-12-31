@@ -129,10 +129,18 @@ class FiducialRegistrationVariableRBFTest(unittest.TestCase):
             out = sitk.ReadImage(outPath)
             self.assertEqual(out.GetSize(), (40, 40, 40))
             self.assertEqual(out.GetNumberOfComponentsPerPixel(), 3)
-            # mismatched counts and missing output are rejected like the C++ CLI
+            # Slicer SEM flags with separate values before referenceVolume must not be misread as referenceVolume
+            argvWithSemFlags = ["--processinformationaddress", "0x1234", "--returnparameterfile",
+                                os.path.join(d, "ret.txt")] + argv
+            self.assertEqual(frv.main(argvWithSemFlags), 0)
+            # mismatched counts, missing output, and invalid radii are rejected
             self.assertEqual(frv.main([refPath, "--outputDisplacementField", outPath, "--fixedFiducials", "1,2,3"]), 1)
             self.assertEqual(frv.main([refPath, "--fixedFiducials", "1,2,3", "--movingFiducials", "1,2,4"]), 1)
             self.assertEqual(frv.main([refPath, "--outputDisplacementField", outPath, "--rbfradius", "1,2",
+                                       "--fixedFiducials", "1,2,3", "--movingFiducials", "1,2,4"]), 1)
+            self.assertEqual(frv.main([refPath, "--outputDisplacementField", outPath, "--rbfradius", "",
+                                       "--fixedFiducials", "1,2,3", "--movingFiducials", "1,2,4"]), 1)
+            self.assertEqual(frv.main([refPath, "--outputDisplacementField", outPath, "--rbfradius", "0",
                                        "--fixedFiducials", "1,2,3", "--movingFiducials", "1,2,4"]), 1)
 
 
