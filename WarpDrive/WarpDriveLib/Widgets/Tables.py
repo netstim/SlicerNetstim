@@ -154,7 +154,7 @@ class AtlasSegmentationBaseTable(baseTable):
     for i in range(modelNodes.GetNumberOfItems()):
       modelNode = modelNodes.GetItemAsObject(i)
       modelItem = shNode.GetItemByDataNode(modelNode)
-      if modelNode.GetDisplayNode().GetVisibility() and self.view.attributeNameFilter in shNode.GetItemAttributeNames(modelItem):
+      if modelNode.GetDisplayNode().GetVisibility() and self.attributeName in shNode.GetItemAttributeNames(modelItem):
         # construct name
         name = modelNode.GetName()
         node = modelNode
@@ -229,16 +229,16 @@ class AtlasSegmentationBaseTable(baseTable):
     slicer.mrmlScene.RemoveNode(markupsNode)
 
   def updateTable(self):
-    currentValue = self.view.attributeNameFilter
-    self.view.attributeNameFilter = ('')
-    self.view.attributeNameFilter = currentValue
+    self.view.removeItemAttributeFilter(self.attributeName, True)
+    self.view.addItemAttributeFilter(self.attributeName)
 
 class SegmentationsTable(AtlasSegmentationBaseTable):
 
   def __init__(self):
 
+    self.attributeName = 'segmentation'
     self.view = slicer.qMRMLSubjectHierarchyTreeView(slicer.util.mainWindow())
-    self.view.attributeNameFilter = ('segmentation')
+    self.view.addItemAttributeFilter(self.attributeName)
 
     super().__init__()
 
@@ -334,8 +334,9 @@ class AtlasesTable(AtlasSegmentationBaseTable):
 
   def __init__(self):
 
+    self.attributeName = 'atlas'
     self.view = slicer.qMRMLSubjectHierarchyTreeView(slicer.util.mainWindow())
-    self.view.attributeNameFilter = ('atlas')
+    self.view.addItemAttributeFilter(self.attributeName)
 
     super().__init__()
 

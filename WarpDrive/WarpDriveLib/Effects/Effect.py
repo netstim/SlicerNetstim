@@ -107,7 +107,7 @@ class AbstractEffect():
   def cleanup(self):
     """clean up actors and observers"""
     for a in self.actors:
-      self.renderer.RemoveActor2D(a)
+      self.renderer.RemoveViewProp(a)
     self.sliceView.scheduleRender()
     for tag in self.interactorObserverTags:
       self.interactor.RemoveObserver(tag)

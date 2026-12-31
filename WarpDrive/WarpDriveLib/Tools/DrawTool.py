@@ -138,7 +138,7 @@ class DrawToolEffect(AbstractDrawEffect):
     if targetNode.GetNumberOfControlPoints() == 0:
       label = '1'
     else:
-      label = str( int(targetNode.GetNthFiducialLabel(targetNode.GetNumberOfControlPoints()-1)) + 1 )
+      label = str( int(targetNode.GetNthControlPointLabel(targetNode.GetNumberOfControlPoints()-1)) + 1 )
     p = np.zeros(3)
     for i in range(sourceNode.GetNumberOfControlPoints()):
       sourceNode.GetNthControlPointPosition(i,p)
