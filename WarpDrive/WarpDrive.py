@@ -31,7 +31,7 @@ class WarpDrive(ScriptedLoadableModule):
 This module provides tools to manually fix misalignments after non linear registration
 """
     self.parent.helpText += self.getDefaultModuleDocumentationLink()  # TODO: verify that the default URL is correct or change it to the actual documentation
-    self.parent.acknowledgementText = "" 
+    self.parent.acknowledgementText = "This module is part of the SlicerNetstim extension." 
 
     slicer.app.connect("startupCompleted()", registerSampleData)
 

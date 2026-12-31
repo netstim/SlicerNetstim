@@ -32,7 +32,7 @@ class CurveToBundle(ScriptedLoadableModule):
         # TODO: update with short description of the module and a link to online module documentation
         self.parent.helpText = ""
         # TODO: replace with organization, grant and thanks
-        self.parent.acknowledgementText = ""
+        self.parent.acknowledgementText = "This module is part of the SlicerNetstim extension."
 
 
 #

@@ -27,7 +27,7 @@ class ImportAtlas(ScriptedLoadableModule):
 This module loads Lead-DBS atlases into Slicer. Set the Lead-DBS path in the Settings menu to see available atlases.
 """
     self.parent.helpText += self.getDefaultModuleDocumentationLink()
-    self.parent.acknowledgementText = "" # replace with organization, grant and thanks.
+    self.parent.acknowledgementText = "This module is part of the SlicerNetstim extension."
 
 #
 # ImportAtlasWidget

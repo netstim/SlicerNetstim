@@ -30,7 +30,7 @@ class LeadOR(ScriptedLoadableModule):
     self.parent.helpText = """
 This module controls micro electrode settings for deep brain stimulation surgery
 """
-    self.parent.acknowledgementText = ""
+    self.parent.acknowledgementText = "This module is part of the SlicerNetstim extension."
 
 
     # Additional initialization step after application startup is complete
@@ -790,6 +790,7 @@ class LeadORTest(ScriptedLoadableModuleTest):
     # This is sensitive data recorded during surgery.
     # TODO: see how to share an example dataset for other users.
     from sys import platform
+    test_dir = ""
     if platform == "win32":
       test_dir = "C:\\Users\\simon\\Desktop\\143UA53-test"
     elif platform == "darwin":
