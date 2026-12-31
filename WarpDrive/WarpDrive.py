@@ -121,7 +121,9 @@ class WarpDriveWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
 
     # add cli progress bar
     self.ui.landwarpWidget = slicer.modules.fiducialregistrationvariablerbf.createNewWidgetRepresentation()
-    self.ui.calculateFrame.layout().addWidget(self.ui.landwarpWidget.children()[3], 2, 0, 1, 2) # progress bar
+    progressBar = self.ui.landwarpWidget.findChild(slicer.qSlicerCLIProgressBar)
+    if progressBar is not None:
+      self.ui.calculateFrame.layout().addWidget(progressBar, 2, 0, 1, 2) # progress bar
 
     # Set scene in MRML widgets. Make sure that in Qt designer
     # "mrmlSceneChanged(vtkMRMLScene*)" signal in is connected to each MRML widget's.
@@ -655,8 +657,8 @@ class WarpDriveLogic(ScriptedLoadableModuleLogic):
     # run ants showing progress
     cliWidget = slicer.modules.antsregistrationcli.createNewWidgetRepresentation()
     cliWidget.setWindowTitle('WarpDrive Snap')
-    for i,child in enumerate(cliWidget.children()):
-      if i != 3 and hasattr(child, 'hide'):
+    for child in cliWidget.children():
+      if not isinstance(child, slicer.qSlicerCLIProgressBar) and hasattr(child, 'hide'):
         child.hide()
     outputTransform = slicer.mrmlScene.AddNewNodeByClass('vtkMRMLTransformNode')
     cliNode = self.runANTsRegistration(targetImageNode, tmpSourceNode, outputTransform)

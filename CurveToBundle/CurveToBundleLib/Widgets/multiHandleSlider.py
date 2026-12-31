@@ -104,6 +104,14 @@ class MultiHandleSliderWidget(qt.QSlider, VTKObservationMixin):
             painter.setPen(qt.QPen() if i==idx else otherPen)
             painter.drawEllipse(handle_rect)
 
+    @staticmethod
+    def _eventPos(event):
+        return event.position().toPoint() if hasattr(event, 'position') else event.pos()
+
+    @staticmethod
+    def _eventGlobalPos(event):
+        return event.globalPosition().toPoint() if hasattr(event, 'globalPosition') else event.globalPos()
+
     def mousePressEvent(self, event):
         if event.button() != qt.Qt.LeftButton:
             return
@@ -112,23 +120,25 @@ class MultiHandleSliderWidget(qt.QSlider, VTKObservationMixin):
         opt = qt.QStyleOptionSlider()
         self.initStyleOption(opt)  
         groove_rect = self.style().subControlRect(qt.QStyle.CC_Slider, opt, self.style().SC_SliderGroove)
+        eventPos = self._eventPos(event)
+        eventGlobalPos = self._eventGlobalPos(event)
         for i, handle in enumerate(self.getWaypointsValues()):
             handle_pos = groove_rect.left() + int(groove_rect.width() * (handle - self.minimum) / (self.maximum - self.minimum))
             handle_center = qt.QPointF(handle_pos, groove_rect.center().y())
             handle_radius = self.style().pixelMetric(qt.QStyle.PM_SliderLength) / 2
             handle_rect = qt.QRect(handle_center.x() - handle_radius, handle_center.y() - handle_radius, 2 * handle_radius, 2 * handle_radius)
-            if handle_rect.contains(event.pos()):
+            if handle_rect.contains(eventPos):
                 if shouldInsertOrDelete:
                     self.removeNthWaypoint(i)
                 else:
                     self._parameterNode.SetParameter("WaypointIndex", str(i))
-                    self._mouseOffset = event.pos().x() - handle_center.x()
-                    qt.QToolTip.showText(event.globalPos(), '%d'%handle)
+                    self._mouseOffset = eventPos.x() - handle_center.x()
+                    qt.QToolTip.showText(eventGlobalPos, '%d'%handle)
                     self._shouldMoveHandle = (i == self._previouslyClickedPoint)
                 return
         self._shouldMoveHandle = False
         if shouldInsertOrDelete:
-            self.addWaypoint(self.minimum + (event.pos().x() - groove_rect.left()) / groove_rect.width() * (self.maximum - self.minimum))
+            self.addWaypoint(self.minimum + (eventPos.x() - groove_rect.left()) / groove_rect.width() * (self.maximum - self.minimum))
 
     def mouseMoveEvent(self, event):
         if not self._shouldMoveHandle:
@@ -138,11 +148,11 @@ class MultiHandleSliderWidget(qt.QSlider, VTKObservationMixin):
         idx = int(self._parameterNode.GetParameter("WaypointIndex"))
         if idx >= 0:
             groove_rect = self.style().subControlRect(qt.QStyle.CC_Slider, opt, self.style().SC_SliderGroove)
-            handle_pos = event.pos().x() - self._mouseOffset
+            handle_pos = self._eventPos(event).x() - self._mouseOffset
             handle_pos = max(handle_pos, groove_rect.left())
             handle_pos = min(handle_pos, groove_rect.right())
             value = self.minimum + (handle_pos - groove_rect.left()) / groove_rect.width() * (self.maximum+0.5 - self.minimum) # +0.5 to get to 100
-            qt.QToolTip.showText(event.globalPos(), '%d'%value)
+            qt.QToolTip.showText(self._eventGlobalPos(event), '%d'%value)
             self.setNthWaypointValue(idx, value)
             self.update()
 

@@ -44,15 +44,11 @@ def applyChanges(correctionsTransformNodeID, nativeReferencePath, templateRefere
                     w = slicer.modules.compositetogridtransform.createNewWidgetRepresentation();\
                     w.show();\
                     w.setWindowTitle(\'WarpDrive\');\
-                    w.children()[2].hide();\
-                    w.children()[4].hide();\
-                    w.children()[5].hide();\
-                    w.children()[6].hide();\
-                    w.children()[7].hide();\
+                    [c.hide() for c in w.children() if not isinstance(c, slicer.qSlicerCLIProgressBar) and hasattr(c, \'hide\')];\
                     w.setCurrentCommandLineModuleNode(forwardCliNode);\
                     txt = ctk.ctkFittedTextBrowser(w);\
                     txt.setHtml(\'Subject: '+subName+'.<br><br>Saving changes to the normalization transformation files.<br><br>This window is independent of Slicer and Lead-DBS and will close when finished.\');\
-                    w.children()[1].insertWidget(0,txt);\
+                    w.layout().insertWidget(0,txt);\
                     w.resize(w.width,w.height/2);\
                     qt.QApplication.processEvents();\
                     forwardCliNode.AddObserver(\'ModifiedEvent\', lambda c,e,w=w,icli=inverseCliNode: [slicer.util.getNode(c.GetParameterAsString(\'inputTransform2Node\')).Inverse(), w.setCurrentCommandLineModuleNode(icli), slicer.cli.run(slicer.modules.compositetogridtransform, icli)] if (c.GetStatus() == c.Completed) else None);\

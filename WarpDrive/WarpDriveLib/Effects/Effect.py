@@ -79,7 +79,7 @@ class AbstractEffect():
   def cursorOff(self):
     """Turn off and save the current cursor so
     the user can see the background image during editing"""
-    qt.QApplication.setOverrideCursor(qt.QCursor(10))
+    qt.QApplication.setOverrideCursor(qt.QCursor(qt.Qt.BlankCursor))
     #self.savedCursor = self.sliceWidget.cursor
     #qt_BlankCursor = 10
     #self.sliceWidget.setCursor(qt.QCursor(qt_BlankCursor))
